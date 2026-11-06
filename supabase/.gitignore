@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Supabase secrets
+supabase/.env
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

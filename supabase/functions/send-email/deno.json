@@ -1,0 +1,7 @@
+
+{
+  "imports": {
+    "standardwebhooks": "https://esm.sh/standardwebhooks@1.0.0",
+    "resend": "npm:resend@^4.0.0"
+  }
+}
