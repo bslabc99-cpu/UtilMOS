@@ -10,6 +10,7 @@ function ComplaintHistory() {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [openId, setOpenId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -40,7 +41,7 @@ function ComplaintHistory() {
 
         const { data, error: historyError } = await supabase
           .from("complaints")
-          .select("id, title, description, priority, status, category, building, floor, room_number, assigned_department, tokens_spent, created_at")
+          .select("id, title, description, priority, status, category, building, floor, room_number, assigned_department, tokens_spent, created_at, resolved_at, resolution_note")
           .eq("user_id", authData.session.user.id)
           .order("created_at", { ascending: false });
 
@@ -201,58 +202,141 @@ function ComplaintHistory() {
             </div>
           ) : (
             <div className="history-list">
-              {complaints.map((complaint) => (
-                <article className="history-item" key={complaint.id}>
-                  <div className="history-item-top">
-                    <div className="complaint-list-symbol">▤</div>
-                    <div className="history-item-title">
-                      <strong>{complaint.title}</strong>
-                      <span>
-                        {new Date(complaint.created_at).toLocaleString(
-                          "en-GB",
-                          {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            hour12: true,
-                            timeZone: "Asia/Dhaka",
-                          }
-                        )}
+              {complaints.map((complaint) => {
+                const isOpen = openId === complaint.id;
+
+                const when = (value) =>
+                  new Date(value).toLocaleString("en-GB", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: true,
+                    timeZone: "Asia/Dhaka",
+                  });
+
+                const location =
+                  [
+                    complaint.building,
+                    complaint.floor,
+                    complaint.room_number
+                      ? `Room ${complaint.room_number}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "Not specified";
+
+                return (
+                  <article
+                    className={`history-item hx-item${isOpen ? " open" : ""}`}
+                    key={complaint.id}
+                  >
+                    <button
+                      type="button"
+                      className="hx-row"
+                      onClick={() => setOpenId(isOpen ? null : complaint.id)}
+                      aria-expanded={isOpen}
+                    >
+                      <div className="complaint-list-symbol">▤</div>
+                      <strong className="hx-title">{complaint.title}</strong>
+                      <span
+                        className={`priority-badge ${
+                          complaint.priority === "emergency"
+                            ? "priority-emergency"
+                            : "priority-normal"
+                        }`}
+                      >
+                        {complaint.priority}
                       </span>
-                    </div>
-                    <span className={`priority-badge ${
-                      complaint.priority === "emergency"
-                        ? "priority-emergency"
-                        : "priority-normal"
-                    }`}>
-                      {complaint.priority}
-                    </span>
-                    <span className={`status-badge status-${complaint.status}`}>
-                      {complaint.status.replace("_", " ")}
-                    </span>
-                  </div>
+                      <span className={`status-badge status-${complaint.status}`}>
+                        {complaint.status.replace("_", " ")}
+                      </span>
+                      <span className="hx-chevron">{isOpen ? "▾" : "▸"}</span>
+                    </button>
 
-                  <p className="history-description">{complaint.description}</p>
+                    {isOpen && (
+                      <div className="hx-details">
+                        <div className="profile-grid">
+                          <div className="profile-field profile-field-wide">
+                            <span className="profile-label">Description</span>
+                            <span className="profile-value hx-pre">
+                              {complaint.description}
+                            </span>
+                          </div>
 
-                   <div className="history-metadata">
-  {complaint.category && <span>Category: {complaint.category}</span>}
+                          <div className="profile-field">
+                            <span className="profile-label">Status</span>
+                            <span className="profile-value hx-capitalize">
+                              {complaint.status.replace("_", " ")}
+                            </span>
+                          </div>
 
-  <span>
-    Assigned Department: {complaint.assigned_department || "Not assigned yet"}
-  </span>
+                          <div className="profile-field">
+                            <span className="profile-label">Priority</span>
+                            <span className="profile-value hx-capitalize">
+                              {complaint.priority}
+                            </span>
+                          </div>
 
-  {complaint.building && <span>Building: {complaint.building}</span>}
-  {complaint.floor && <span>Floor: {complaint.floor}</span>}
-  {complaint.room_number && <span>Room: {complaint.room_number}</span>}
+                          <div className="profile-field">
+                            <span className="profile-label">Submitted on</span>
+                            <span className="profile-value">
+                              {when(complaint.created_at)}
+                            </span>
+                          </div>
 
-  {complaint.tokens_spent > 0 && (
-    <span>Tokens spent: {complaint.tokens_spent}</span>
-  )}
-</div>
-                </article>
-              ))}
+                          <div className="profile-field">
+                            <span className="profile-label">Category</span>
+                            <span className="profile-value">
+                              {complaint.category || "-"}
+                            </span>
+                          </div>
+
+                          <div className="profile-field">
+                            <span className="profile-label">Department</span>
+                            <span className="profile-value">
+                              {complaint.assigned_department || "Not assigned yet"}
+                            </span>
+                          </div>
+
+                          <div className="profile-field">
+                            <span className="profile-label">Location</span>
+                            <span className="profile-value">{location}</span>
+                          </div>
+
+                          {complaint.tokens_spent > 0 && (
+                            <div className="profile-field">
+                              <span className="profile-label">E-tokens spent</span>
+                              <span className="profile-value">
+                                {complaint.tokens_spent}
+                              </span>
+                            </div>
+                          )}
+
+                          {complaint.resolved_at && (
+                            <div className="profile-field">
+                              <span className="profile-label">Resolved on</span>
+                              <span className="profile-value">
+                                {when(complaint.resolved_at)}
+                              </span>
+                            </div>
+                          )}
+
+                          {complaint.resolution_note && (
+                            <div className="profile-field profile-field-wide">
+                              <span className="profile-label">Crew note</span>
+                              <span className="profile-value hx-pre">
+                                {complaint.resolution_note}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>

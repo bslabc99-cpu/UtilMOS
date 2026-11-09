@@ -37,6 +37,28 @@ if SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY:
         SUPABASE_URL,
         SUPABASE_PUBLISHABLE_KEY
     )
+try:
+    from supabase import ClientOptions
+except ImportError:
+    ClientOptions = None
+
+
+def make_auth_client():
+    """A fresh client that never keeps or refreshes a user session."""
+    if ClientOptions is not None:
+        try:
+            return create_client(
+                SUPABASE_URL,
+                SUPABASE_PUBLISHABLE_KEY,
+                options=ClientOptions(
+                    auto_refresh_token=False,
+                    persist_session=False
+                )
+            )
+        except Exception:
+            pass
+
+    return create_client(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
 
 
 # --------------------------------------------------
@@ -792,7 +814,7 @@ def login_user(data: LoginRequest):
 
     # Step C: Authenticate using Supabase Auth
     try:
-        auth_response = auth_supabase.auth.sign_in_with_password({
+        auth_response = make_auth_client().auth.sign_in_with_password({
             "email": profile["email"],
             "password": data.password
         })
@@ -1237,9 +1259,14 @@ def submit_complaint(
                 status_code=403,
                 detail="Only faculty members can submit emergency complaints."
             )
-        building = building or profile.get("building")
-        floor = floor or profile.get("floor")
-        room_number = room_number or profile.get("room_number")
+        if not (building or floor or room_number):
+            if profile.get("role") == "faculty":
+                building = profile.get("building")
+                floor = profile.get("floor")
+                room_number = profile.get("room_number")
+            else:
+                # Students must give a location, so an admin handles this one.
+                assigned_department = INBOX_DEPARTMENT
 
     except HTTPException:
         raise
@@ -1448,7 +1475,7 @@ def admin_login(data: AdminLoginRequest):
         raise HTTPException(status_code=403, detail="This account is inactive.")
 
     try:
-        auth_response = auth_supabase.auth.sign_in_with_password({
+        auth_response = make_auth_client().auth.sign_in_with_password({
             "email": profile["email"],
             "password": data.password
         })
@@ -2000,7 +2027,7 @@ def crew_resolve(
 
         raise HTTPException(status_code=500, detail="Could not resolve this complaint.")
 
-    return {"status": "success", "message": "Complaint resolved. You are free again."}
+    return {"status": "success", "message": "Complaint resolved."}
 
 
 @app.get("/crew/notifications")
@@ -2110,7 +2137,7 @@ def request_email_change(
 
     # Check the current password with a separate client (the session is not touched).
     try:
-        checker = create_client(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+        checker = make_auth_client()
         check = checker.auth.sign_in_with_password({
             "email": profile["email"],
             "password": data.password

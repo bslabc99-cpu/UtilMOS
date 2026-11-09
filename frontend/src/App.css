@@ -3250,3 +3250,82 @@ a {
     padding: 28px 24px;
   }
 }
+.crew-job {
+  margin-bottom: 22px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #edf1ed;
+}
+
+.crew-job:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+/* My complaints: expandable rows */
+.history-item.hx-item {
+  padding: 0;
+  overflow: hidden;
+}
+
+.hx-row {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.hx-row:hover,
+.hx-item.open .hx-row {
+  background: #f3faf5;
+}
+
+.hx-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #365544;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hx-chevron {
+  color: #78a087;
+  font-size: 14px;
+}
+
+.hx-details {
+  padding: 4px 16px 18px;
+  border-top: 1px solid #edf1ed;
+}
+
+.hx-details .profile-grid {
+  margin-top: 14px;
+}
+
+.hx-pre {
+  white-space: pre-wrap;
+}
+
+.hx-capitalize {
+  text-transform: capitalize;
+}
+
+@media (max-width: 640px) {
+  .hx-row {
+    flex-wrap: wrap;
+  }
+
+  .hx-title {
+    flex-basis: calc(100% - 60px);
+    white-space: normal;
+  }
+}

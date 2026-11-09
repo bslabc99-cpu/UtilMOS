@@ -4,6 +4,15 @@
 import re
 from .knowledge_base import ASSET_MAP
 
+def ordinal_floor(number):
+    number = int(number)
+
+    if 10 <= number % 100 <= 20:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(number % 10, "th")
+
+    return f"{number}{suffix} Floor"
 
 def format_location(location):
     """Format extracted locations consistently."""
@@ -63,83 +72,91 @@ def extract_information(report):
             break
 
 
-    # --------------------------------
     # 2. Location Detection
     # --------------------------------
     building = None
     floor = None
     room_number = None
 
-    # Building detection: Building A, Block B
-    building_match = re.search(
-        r"\b(?:building|block)\b\s*(?:no\.?\s*)?[a-z0-9]+\b",
-        text,
-        re.IGNORECASE
-    )
+    # Short code: "b2205" = building 2, room 205
+    short_code = re.search(r"\bb-?(\d)(\d{3})\b", text)
 
-    if building_match:
-        building = format_location(building_match.group())
+    if short_code:
+        building = f"Building {short_code.group(1)}"
+        room_number = short_code.group(2)
 
-    # Floor detection: 3rd floor, floor 3
-    floor_patterns = [
+    # Short building: "b-2" or "b2"
+    if not building:
+        short_building = re.search(r"\bb-?(\d{1,2})\b", text)
+
+        if short_building:
+            building = f"Building {short_building.group(1)}"
+
+    # Written building: Building A, Block B
+    if not building:
+        building_match = re.search(
+            r"\b(?:building|block)\b\s*(?:no\.?\s*)?[a-z0-9]+\b",
+            text,
+            re.IGNORECASE
+        )
+
+        if building_match:
+            building = format_location(building_match.group())
+
+    # Floor: 3rd floor, floor 3
+    for pattern in (
         r"\b\d+(?:st|nd|rd|th)\s+floor\b",
         r"\bfloor\s+\d+\b",
-    ]
-
-    for pattern in floor_patterns:
+    ):
         floor_match = re.search(pattern, text, re.IGNORECASE)
 
         if floor_match:
             floor = format_location(floor_match.group())
             break
 
-    # Room detection:
-    # Room 302, Room number 302, Lab 1, Office 2, or 806 room
-    room_match = re.search(
-        r"\b(?:room|lab|office|washroom|restroom)"
-        r"\s+(?:number\s+)?([a-z]?\d+)\b",
-        text,
-        re.IGNORECASE
-    )
-
-    if room_match:
-        room_number = room_match.group(1).upper()
-    else:
-        # Wording like "806 room"
-        reverse_match = re.search(
-            r"\b([a-z]?\d+)\s+room\b", text, re.IGNORECASE
+    # Room: "room 302", "lab 1", "806 room"
+    if not room_number:
+        room_match = re.search(
+            r"\b(?:room|lab|office|washroom|restroom)"
+            r"\s+(?:number\s+)?([a-z]?\d+)\b",
+            text,
+            re.IGNORECASE
         )
 
-        if reverse_match:
-            candidate = reverse_match.group(1).upper()
+        if room_match:
+            room_number = room_match.group(1).upper()
+        else:
+            reverse_match = re.search(
+                r"\b([a-z]?\d+)\s+room\b", text, re.IGNORECASE
+            )
 
-            # Ignore "building 2 room ..." where 2 is the building.
-            if not building or building.split()[-1].upper() != candidate:
-                room_number = candidate
-    
-    # Compact university location code: 2806
-    # First digit = Building
-    # Second digit = Floor
-    # Last three digits = Room number
-    compact_code = re.search(
-        r"(?<!\d)(\d)(\d)(\d{2})(?!\d)",
-        text
-    )
-    
-    if compact_code:
-        code = compact_code.group()
+            if reverse_match:
+                candidate = reverse_match.group(1).upper()
 
-        if not building:
+                # Ignore "building 2 room ..." where 2 is the building.
+                if not building or building.split()[-1].upper() != candidate:
+                    room_number = candidate
+
+    # Short room: "r-402" or "r402"
+    if not room_number:
+        short_room = re.search(r"\br-?(\d{2,4})\b", text)
+
+        if short_room:
+            room_number = short_room.group(1)
+
+    # University code such as 2806 (only when nothing else was found)
+    if not building and not floor and not room_number:
+        compact_code = re.search(r"(?<!\d)(\d)(\d)(\d{2})(?!\d)", text)
+
+        if compact_code:
+            code = compact_code.group()
             building = f"Building {code[0]}"
-
-        if not floor:
-            floor = f"{code[1]}th Floor"
-
-        if not room_number:
             room_number = code[1:]
 
+    # The first digit of a room number is its floor (room 205 = 2nd Floor).
+    if not floor and room_number and re.fullmatch(r"[1-9]\d{2,3}", room_number):
+        floor = ordinal_floor(room_number[0])
 
-    # Combined location for display
     location_parts = [
         part for part in [building, floor, room_number]
         if part
@@ -147,6 +164,7 @@ def extract_information(report):
 
     location = ", ".join(location_parts) if location_parts else None
 
+    # --------------------------------
     # --------------------------------
     # 3. Issue Detection
     # --------------------------------

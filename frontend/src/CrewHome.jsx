@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PortalLayout from "./PortalLayout";
 import {
   usePortalPage,
@@ -12,15 +12,18 @@ function CrewHome() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState({ type: "", text: "" });
-  const [note, setNote] = useState("");
+  const [notes, setNotes] = useState({});
   const [workingId, setWorkingId] = useState("");
+  const hasLoaded = useRef(false);
 
   const load = useCallback(async () => {
     try {
       setData(await apiFetch("/crew/complaints"));
+      hasLoaded.current = true;
       setError("");
     } catch (err) {
-      setError(err.message);
+      // Ignore a failed background refresh once the page has loaded.
+      if (!hasLoaded.current) setError(err.message);
     }
   }, []);
 
@@ -55,9 +58,13 @@ function CrewHome() {
     try {
       const result = await apiFetch(`/crew/complaints/${id}/resolve`, {
         method: "POST",
-        body: { note: note.trim() || null },
+        body: { note: (notes[id] || "").trim() || null },
       });
-      setNote("");
+      setNotes((current) => {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
       setMessage({ type: "success", text: result.message });
     } catch (err) {
       setMessage({ type: "error", text: err.message });
@@ -67,7 +74,9 @@ function CrewHome() {
     }
   }
 
-  const job = data?.mine?.[0];
+  const jobs = [...(data?.mine || [])].sort(
+    (a, b) => (a.priority === "emergency" ? 0 : 1) - (b.priority === "emergency" ? 0 : 1)
+  );
   const isBusy = data?.crew_status === "busy";
 
   return (
@@ -90,17 +99,15 @@ function CrewHome() {
         <>
           <section className="portal-card">
             <div className="portal-card-header">
-              <h2 className="profile-title">Current job</h2>
+              <h2 className="profile-title">Current jobs</h2>
               <span
-                className={`crew-status crew-status-${
-                  isBusy ? "busy" : "free"
-                }`}
+                className={`crew-status crew-status-${isBusy ? "busy" : "free"}`}
               >
                 {isBusy ? "Busy" : "Free"}
               </span>
             </div>
 
-            {!job && (
+            {jobs.length === 0 && (
               <div className="empty-complaints">
                 <div className="empty-complaints-icon">✓</div>
                 <strong>No active job</strong>
@@ -108,8 +115,8 @@ function CrewHome() {
               </div>
             )}
 
-            {job && (
-              <>
+            {jobs.map((job) => (
+              <div className="crew-job" key={job.id}>
                 <div className="profile-grid">
                   <div className="profile-field profile-field-wide">
                     <span className="profile-label">Title</span>
@@ -134,16 +141,21 @@ function CrewHome() {
                 </div>
 
                 <div className="profile-field portal-note-box">
-                  <label className="profile-label" htmlFor="resolveNote">
+                  <label className="profile-label" htmlFor={`note-${job.id}`}>
                     Work note (optional)
                   </label>
                   <textarea
-                    id="resolveNote"
+                    id={`note-${job.id}`}
                     className="profile-input"
                     rows={3}
                     maxLength={1000}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
+                    value={notes[job.id] || ""}
+                    onChange={(event) =>
+                      setNotes((current) => ({
+                        ...current,
+                        [job.id]: event.target.value,
+                      }))
+                    }
                     placeholder="What was done to fix the problem?"
                   />
                 </div>
@@ -158,8 +170,8 @@ function CrewHome() {
                     {workingId === job.id ? "Saving..." : "Mark as resolved"}
                   </button>
                 </div>
-              </>
-            )}
+              </div>
+            ))}
           </section>
 
           <section className="portal-card">
@@ -170,7 +182,8 @@ function CrewHome() {
 
             {isBusy && (
               <p className="portal-muted">
-                You are busy. Finish your current job to accept another one.
+                You are busy. You can accept emergency complaints, and normal
+                ones after you finish your current jobs.
               </p>
             )}
 
@@ -184,33 +197,38 @@ function CrewHome() {
 
             {data.available.length > 0 && (
               <div className="complaint-list">
-                {data.available.map((item) => (
-                  <div className="complaint-list-item" key={item.id}>
-                    <div className="complaint-list-symbol">▤</div>
+                {data.available.map((item) => {
+                  const isEmergency = item.priority === "emergency";
+                  const locked = isBusy && !isEmergency;
 
-                    <div className="complaint-list-details">
-                      <strong>{item.title}</strong>
-                      <span>
-                        {formatLocation(item)} · {formatDate(item.created_at)}
-                      </span>
+                  return (
+                    <div className="complaint-list-item" key={item.id}>
+                      <div className="complaint-list-symbol">▤</div>
+
+                      <div className="complaint-list-details">
+                        <strong>{item.title}</strong>
+                        <span>
+                          {formatLocation(item)} · {formatDate(item.created_at)}
+                        </span>
+                      </div>
+
+                      {isEmergency && (
+                        <span className="priority-badge priority-emergency">
+                          emergency
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        className="dashboard-primary-button portal-small-button"
+                        onClick={() => accept(item.id)}
+                        disabled={locked || workingId === item.id}
+                      >
+                        Accept
+                      </button>
                     </div>
-
-                    {item.priority === "emergency" && (
-                      <span className="priority-badge priority-emergency">
-                        emergency
-                      </span>
-                    )}
-
-                    <button
-                      type="button"
-                      className="dashboard-primary-button portal-small-button"
-                      onClick={() => accept(item.id)}
-                      disabled={isBusy || workingId === item.id}
-                    >
-                      Accept
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>

@@ -24,6 +24,9 @@ test_cases = [
     "The internet connection is down in Lab 1",
     "The WiFi signal is very weak in Lab 5",
     "The network is disconnected in Office 3",
+    "net not working, r-402, b-2",
+    "AC problem b2205",
+    "there is an mouse problem in building 2 room 205",
 
     # 5. Plumbing
     "Water is leaking from the tap in Room 202",
@@ -72,4 +75,5 @@ for number, report in enumerate(test_cases, start=1):
 print("\n" + "=" * 70)
 print("All test cases completed.")
 print("=" * 70)
+
 

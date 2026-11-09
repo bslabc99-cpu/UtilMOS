@@ -70,8 +70,7 @@ function OverviewGuide({ role }) {
         <ul className="guide-rules">
           <li>
             <strong>Two free complaints a day.</strong> You can send up to 2
-            normal complaints each day. The limit resets at midnight
-            (Bangladesh time).
+            normal complaints each day. The limit resets at midnight (GMT+6).
           </li>
           <li>
             <strong>One problem per complaint.</strong> If you have two
@@ -81,6 +80,13 @@ function OverviewGuide({ role }) {
             <strong>Be specific.</strong> Include the building, floor or
             room, and what exactly is not working.
           </li>
+                    {!isFaculty && (
+            <li>
+              <strong>Always add a location.</strong> Without a building or
+              room, an administrator reviews your complaint first, so it may
+              take longer to reach the right team.
+            </li>
+          )}
           {isFaculty && (
             <li>
               <strong>Saved location.</strong> If you do not mention a
