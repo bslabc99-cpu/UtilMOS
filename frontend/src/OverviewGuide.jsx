@@ -67,44 +67,90 @@ function OverviewGuide({ role }) {
       <section className="guide-card">
         <h3>Good to know</h3>
 
-        <ul className="guide-rules">
-          <li>
-            <strong>Two free complaints a day.</strong> You can send up to 2
-            normal complaints each day. The limit resets at midnight (GMT+6).
-          </li>
-          <li>
-            <strong>One problem per complaint.</strong> If you have two
-            different problems, send them as two complaints.
-          </li>
-          <li>
-            <strong>Be specific.</strong> Include the building, floor or
-            room, and what exactly is not working.
-          </li>
-                    {!isFaculty && (
-            <li>
-              <strong>Always add a location.</strong> Without a building or
-              room, an administrator reviews your complaint first, so it may
-              take longer to reach the right team.
-            </li>
+        <div className="guide-list">
+          <div className="guide-item">
+            <span className="guide-check">✓</span>
+            <div className="guide-item-text">
+              <strong>Two free complaints a day</strong>
+              <p>
+                You can send up to 2 normal complaints each day. The limit
+                resets at midnight (GMT+6).
+              </p>
+            </div>
+          </div>
+
+          <div className="guide-item">
+            <span className="guide-check">✓</span>
+            <div className="guide-item-text">
+              <strong>One problem per complaint</strong>
+              <p>
+                If you have two different problems, send them as two
+                complaints.
+              </p>
+            </div>
+          </div>
+
+          <div className="guide-item">
+            <span className="guide-check">✓</span>
+            <div className="guide-item-text">
+              <strong>Be specific</strong>
+              <p>
+                Include the building, floor or room, and what exactly is not
+                working.
+              </p>
+            </div>
+          </div>
+
+          {!isFaculty && (
+            <div className="guide-item">
+              <span className="guide-check">✓</span>
+              <div className="guide-item-text">
+                <strong>Always add a location</strong>
+                <p>
+                  Without a building or room, an administrator reviews your
+                  complaint first, so it may take longer to reach the right
+                  team.
+                </p>
+              </div>
+            </div>
           )}
+
           {isFaculty && (
-            <li>
-              <strong>Saved location.</strong> If you do not mention a
-              location, your saved office location is used.
-            </li>
+            <div className="guide-item">
+              <span className="guide-check">✓</span>
+              <div className="guide-item-text">
+                <strong>Saved location</strong>
+                <p>
+                  If you do not mention a location, your saved office
+                  location is used.
+                </p>
+              </div>
+            </div>
           )}
+
           {isFaculty && (
-            <li>
-              <strong>Emergency option.</strong> Use it only for urgent or
-              unsafe problems. It costs 10 E-tokens, and it is always your
-              choice, never automatic.
-            </li>
+            <div className="guide-item">
+              <span className="guide-check">✓</span>
+              <div className="guide-item-text">
+                <strong>Emergency option</strong>
+                <p>
+                  Use it only for urgent or unsafe problems. It costs 10
+                  E-tokens, and it is always your choice, never automatic.
+                </p>
+              </div>
+            </div>
           )}
-          <li>
-            <strong>Private details.</strong> Never write passwords or
-            personal information in a complaint.
-          </li>
-        </ul>
+
+          <div className="guide-item">
+            <span className="guide-check">✓</span>
+            <div className="guide-item-text">
+              <strong>Private details</strong>
+              <p>
+                Never write passwords or personal information in a complaint.
+              </p>
+            </div>
+          </div>
+        </div>
 
         <div className="guide-status">
           <span className="guide-status-label">Your complaint moves through</span>

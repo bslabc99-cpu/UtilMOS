@@ -165,7 +165,6 @@ def extract_information(report):
     location = ", ".join(location_parts) if location_parts else None
 
     # --------------------------------
-    # --------------------------------
     # 3. Issue Detection
     # --------------------------------
     issue = "Unknown"

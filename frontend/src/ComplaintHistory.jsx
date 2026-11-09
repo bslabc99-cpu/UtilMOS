@@ -240,15 +240,17 @@ function ComplaintHistory() {
                     >
                       <div className="complaint-list-symbol">▤</div>
                       <strong className="hx-title">{complaint.title}</strong>
-                      <span
-                        className={`priority-badge ${
-                          complaint.priority === "emergency"
-                            ? "priority-emergency"
-                            : "priority-normal"
-                        }`}
-                      >
-                        {complaint.priority}
-                      </span>
+                      {profile?.role === "faculty" && (
+                        <span
+                          className={`priority-badge ${
+                            complaint.priority === "emergency"
+                              ? "priority-emergency"
+                              : "priority-normal"
+                          }`}
+                        >
+                          {complaint.priority}
+                        </span>
+                      )}
                       <span className={`status-badge status-${complaint.status}`}>
                         {complaint.status.replace("_", " ")}
                       </span>
@@ -272,12 +274,14 @@ function ComplaintHistory() {
                             </span>
                           </div>
 
-                          <div className="profile-field">
-                            <span className="profile-label">Priority</span>
-                            <span className="profile-value hx-capitalize">
-                              {complaint.priority}
-                            </span>
-                          </div>
+                          {profile?.role === "faculty" && (
+                            <div className="profile-field">
+                              <span className="profile-label">Priority</span>
+                              <span className="profile-value hx-capitalize">
+                                {complaint.priority}
+                              </span>
+                            </div>
+                          )}
 
                           <div className="profile-field">
                             <span className="profile-label">Submitted on</span>

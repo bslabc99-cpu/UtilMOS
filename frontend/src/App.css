@@ -3329,3 +3329,49 @@ a {
     white-space: normal;
   }
 }
+.portal-actions-gap {
+  margin-top: 18px;
+}
+.guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.guide-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+}
+
+.guide-check {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #347b52;
+  background: #eaf6ee;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.guide-item-text {
+  min-width: 0;
+  text-align: left;
+}
+
+.guide-item-text strong {
+  display: block;
+  margin: 0 0 3px;
+  color: #174a38;
+  font-size: 14px;
+}
+
+.guide-item-text p {
+  margin: 0;
+  color: #5b7a6c;
+  font-size: 13px;
+  line-height: 1.7;
+}

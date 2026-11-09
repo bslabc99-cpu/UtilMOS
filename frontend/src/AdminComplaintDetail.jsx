@@ -29,6 +29,10 @@ function AdminComplaintDetail() {
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
+  const [building, setBuilding] = useState("");
+  const [room, setRoom] = useState("");
+  const [crews, setCrews] = useState([]);
+  const [crewId, setCrewId] = useState("");
 
   useEffect(() => {
     if (!portal.ready) return;
@@ -39,6 +43,8 @@ function AdminComplaintDetail() {
     ])
       .then(([detail, list]) => {
         setComplaint(detail.complaint);
+        setBuilding(detail.complaint.building || "");
+        setRoom(detail.complaint.room_number || "");
         setDepartments(list.departments.map((item) => item.name));
       })
       .catch((err) => setError(err.message));
@@ -50,6 +56,23 @@ function AdminComplaintDetail() {
     complaint &&
     complaint.assigned_department === "General Administration" &&
     complaint.status === "pending";
+
+  async function chooseDepartment(name) {
+    setDepartment(name);
+    setCrewId("");
+    setCrews([]);
+
+    if (!name) return;
+
+    try {
+      const result = await apiFetch(
+        `/admin/crews?department=${encodeURIComponent(name)}`
+      );
+      setCrews(result.crews);
+    } catch {
+      setCrews([]);
+    }
+  }
 
   async function assign() {
     setMessage("");
@@ -63,7 +86,12 @@ function AdminComplaintDetail() {
     try {
       await apiFetch(`/admin/complaints/${id}/assign`, {
         method: "POST",
-        body: { department },
+        body: {
+          department,
+          building: building.trim() || null,
+          room_number: room.trim() || null,
+          crew_id: crewId || null,
+        },
       });
       navigate("/admin");
     } catch (err) {
@@ -158,20 +186,85 @@ function AdminComplaintDetail() {
               <div className="portal-inbox-actions">
                 <h3 className="portal-subtitle">Handle this complaint</h3>
 
-                <div className="portal-actions-row">
-                  <select
-                    className="profile-input portal-select"
-                    value={department}
-                    onChange={(event) => setDepartment(event.target.value)}
-                  >
-                    <option value="">Choose a department</option>
-                    {departments.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
+                <div className="profile-grid">
+                  <div className="profile-field">
+                    <label className="profile-label" htmlFor="inboxBuilding">
+                      Building
+                    </label>
+                    <input
+                      id="inboxBuilding"
+                      className="profile-input"
+                      value={building}
+                      onChange={(e) => setBuilding(e.target.value)}
+                      placeholder="Example: Building 2"
+                      maxLength={100}
+                    />
+                  </div>
 
+                  <div className="profile-field">
+                    <label className="profile-label" htmlFor="inboxRoom">
+                      Room number
+                    </label>
+                    <input
+                      id="inboxRoom"
+                      className="profile-input"
+                      inputMode="numeric"
+                      value={room}
+                      onChange={(e) => setRoom(e.target.value.replace(/\D/g, ""))}
+                      placeholder="Example: 205"
+                      maxLength={6}
+                    />
+                  </div>
+
+                  <div className="profile-field">
+                    <label className="profile-label" htmlFor="inboxDepartment">
+                      Department
+                    </label>
+                    <select
+                      id="inboxDepartment"
+                      className="profile-input"
+                      value={department}
+                      onChange={(e) => chooseDepartment(e.target.value)}
+                    >
+                      <option value="">Choose a department</option>
+                      {departments.map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {department && (
+                    <div className="profile-field">
+                      <label className="profile-label" htmlFor="inboxCrew">
+                        Assign to
+                      </label>
+                      <select
+                        id="inboxCrew"
+                        className="profile-input"
+                        value={crewId}
+                        onChange={(e) => setCrewId(e.target.value)}
+                      >
+                        <option value="">Any crew in this department</option>
+                        {crews.map((crew) => (
+                          <option key={crew.id} value={crew.id}>
+                            {crew.full_name} ({crew.identifier})
+                            {crew.building ? ` · ${crew.building}` : ""}
+                          </option>
+                        ))}
+                      </select>
+                      {crews.length === 0 && (
+                        <span className="portal-muted">
+                          No crew is free right now, so the task will be open
+                          to all crews of this department.
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="portal-actions-row portal-actions-gap">
                   <button
                     type="button"
                     className="dashboard-primary-button portal-small-button"

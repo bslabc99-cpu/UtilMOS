@@ -1370,6 +1370,9 @@ class CrewCreateRequest(BaseModel):
 
 class AssignDepartmentRequest(BaseModel):
     department: str
+    building: str | None = Field(default=None, max_length=100)
+    room_number: str | None = Field(default=None, max_length=10)
+    crew_id: str | None = None
 
 
 class CrewProfileUpdateRequest(BaseModel):
@@ -1813,13 +1816,45 @@ def admin_assign_complaint(
     if data.department not in DEPARTMENTS:
         raise HTTPException(status_code=400, detail="Please choose a valid department.")
 
+    updates = {
+        "assigned_department": data.department,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+    building = (data.building or "").strip()
+    room = (data.room_number or "").strip()
+
+    if building:
+        updates["building"] = building
+
+    if room:
+        if not re.fullmatch(r"[1-9]\d*", room):
+            raise HTTPException(status_code=400, detail="Please enter a valid numeric room number.")
+
+        updates["room_number"] = room
+        updates["floor"] = ordinal_floor(int(room[0]))
+
+    if data.crew_id:
+        crew_rows = run_with_retry(lambda: (
+            admin_supabase.table("profiles")
+            .select("id, role, department, crew_status, account_status")
+            .eq("id", data.crew_id).limit(1)
+        )).data
+
+        if (
+            not crew_rows
+            or crew_rows[0]["role"] != "maintenance"
+            or crew_rows[0]["department"] != data.department
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Please choose a crew member from this department."
+            )
+
     result = (
         admin_supabase
         .table("complaints")
-        .update({
-            "assigned_department": data.department,
-            "updated_at": datetime.now(timezone.utc).isoformat()
-        })
+        .update(updates)
         .eq("id", complaint_id)
         .eq("assigned_department", INBOX_DEPARTMENT)
         .eq("status", "pending")
@@ -1832,13 +1867,52 @@ def admin_assign_complaint(
             detail="This complaint is not waiting in the admin inbox."
         )
 
+    if data.crew_id:
+        try:
+            admin_supabase.rpc(
+                "admin_assign_to_crew",
+                {"p_complaint_id": complaint_id, "p_crew_id": data.crew_id}
+            ).execute()
+            return {"status": "success", "message": "Complaint assigned to the crew member."}
+        except Exception as error:
+            print("ADMIN ASSIGN TO CREW ERROR:", repr(error))
+
+            try:
+                admin_supabase.rpc("notify_crews", {"p_complaint_id": complaint_id}).execute()
+            except Exception:
+                pass
+
+            raise HTTPException(
+                status_code=409,
+                detail="That crew member is no longer free. The complaint was opened to the whole department instead."
+            )
+
     try:
         admin_supabase.rpc("notify_crews", {"p_complaint_id": complaint_id}).execute()
     except Exception as error:
         print("NOTIFY AFTER ASSIGN ERROR:", repr(error))
 
-    return {"status": "success", "message": "Complaint assigned."}
+    return {"status": "success", "message": "Complaint assigned to the department."}
 
+
+@app.get("/admin/crews")
+def admin_free_crews(
+    department: str,
+    authorization: str | None = Header(default=None)
+):
+    require_admin(authorization)
+
+    rows = run_with_retry(lambda: (
+        admin_supabase
+        .table("profiles")
+        .select("id, identifier, full_name, building, floor")
+        .eq("role", "maintenance")
+        .eq("account_status", "active")
+        .eq("crew_status", "free")
+        .eq("department", department)
+    )).data
+
+    return {"status": "success", "crews": rows}
 
 @app.post("/admin/complaints/{complaint_id}/dismiss")
 def admin_dismiss_complaint(
@@ -1949,7 +2023,7 @@ def crew_complaints(authorization: str | None = Header(default=None)):
         .execute()
     ).data
 
-    available = [c for c in pending if building_matches(c["building"], crew["building"])]
+    available = list(pending)
     available.sort(key=lambda c: 0 if c["priority"] == "emergency" else 1)
 
     mine = (
