@@ -3375,3 +3375,305 @@ a {
   font-size: 13px;
   line-height: 1.7;
 }
+/* ===== Phone layout: sidebar becomes a compact top bar ===== */
+@media (max-width: 760px) {
+  .dashboard-page {
+    display: block;
+    min-height: 100vh;
+  }
+
+  .dashboard-sidebar {
+    width: 100%;
+    min-height: 0;
+    padding: 12px 14px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dashboard-brand {
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+  }
+
+  .dashboard-brand .campus-logo {
+    width: 30px;
+    height: 30px;
+  }
+
+  .sidebar-section-label,
+  .sidebar-user {
+    display: none;
+  }
+
+  .sidebar-bottom {
+    margin: 0 0 0 auto;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sidebar-profile-link {
+    width: auto;
+    min-height: 36px;
+    padding: 8px 10px;
+  }
+
+  .sidebar-profile-link span:last-child {
+    display: none;
+  }
+
+  .sidebar-logout {
+    width: auto;
+    padding: 8px 10px;
+    font-size: 0;
+  }
+
+  .sidebar-logout span {
+    font-size: 19px;
+  }
+
+  .dashboard-navigation {
+    order: 3;
+    width: 100%;
+    flex-direction: row;
+    gap: 4px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .dashboard-nav-item {
+    min-height: 38px;
+    padding: 0 12px;
+    gap: 6px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+
+  .nav-icon {
+    width: auto;
+    font-size: 16px;
+  }
+
+  .dashboard-main {
+    width: 100%;
+    min-height: 0;
+    padding: 22px 16px 16px;
+  }
+
+  .dashboard-topbar h1 {
+    font-size: 24px;
+  }
+
+  .profile-card,
+  .portal-card {
+    padding: 20px 16px;
+  }
+}
+/* ===== Theme switch ===== */
+.theme-toggle {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d6efdf;
+  border-radius: 50%;
+  color: #205d41;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(32, 71, 49, 0.18);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* ===== Dark mode ===== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  color: #e3efe8;
+  background: #0f1a16;
+}
+
+[data-theme="dark"] .theme-toggle {
+  color: #d8efdf;
+  background: #1b2c25;
+  border-color: #2a4538;
+}
+
+/* Page backgrounds */
+[data-theme="dark"] .dashboard-page,
+[data-theme="dark"] .dashboard-loading,
+[data-theme="dark"] .verify-page,
+[data-theme="dark"] .forgot-page {
+  color: #e3efe8;
+  background: #0f1a16;
+}
+
+[data-theme="dark"] .login-page {
+  background:
+    radial-gradient(ellipse at 8% 10%, rgba(40, 90, 66, 0.35), transparent 36%),
+    #0f1a16;
+}
+
+/* Cards and panels */
+[data-theme="dark"] .complaint-card,
+[data-theme="dark"] .dashboard-stats,
+[data-theme="dark"] .recent-complaints-section,
+[data-theme="dark"] .portal-card,
+[data-theme="dark"] .profile-card,
+[data-theme="dark"] .history-card,
+[data-theme="dark"] .history-item,
+[data-theme="dark"] .guide-step,
+[data-theme="dark"] .guide-card,
+[data-theme="dark"] .dashboard-loading-card,
+[data-theme="dark"] .verify-card,
+[data-theme="dark"] .forgot-card,
+[data-theme="dark"] .login-layout,
+[data-theme="dark"] .form-panel,
+[data-theme="dark"] .bell-dropdown {
+  color: #e3efe8;
+  background: #16241e;
+  border-color: #243a31;
+}
+
+[data-theme="dark"] .profile-field,
+[data-theme="dark"] .department-card,
+[data-theme="dark"] .verify-email-box,
+[data-theme="dark"] .empty-complaints {
+  background: #1b2c25;
+  border-color: #2a4538;
+}
+
+[data-theme="dark"] .hx-row:hover,
+[data-theme="dark"] .hx-item.open .hx-row,
+[data-theme="dark"] .portal-row-link:hover {
+  background: #1b2c25;
+}
+
+[data-theme="dark"] .guide-example-good {
+  background: #16302a;
+  border-color: #2a5a44;
+}
+
+[data-theme="dark"] .guide-example-weak {
+  background: #2e1c1c;
+  border-color: #5a3434;
+}
+
+[data-theme="dark"] .guide-example p {
+  color: #e3efe8;
+}
+
+/* Headings and strong text */
+[data-theme="dark"] .dashboard-topbar h1,
+[data-theme="dark"] .profile-title,
+[data-theme="dark"] .profile-value,
+[data-theme="dark"] .complaint-card-heading h2,
+[data-theme="dark"] .stats-heading h2,
+[data-theme="dark"] .recent-heading h2,
+[data-theme="dark"] .history-card-heading h2,
+[data-theme="dark"] .dashboard-loading-card h2,
+[data-theme="dark"] .form-heading h2,
+[data-theme="dark"] .verify-card h1,
+[data-theme="dark"] .forgot-heading h2,
+[data-theme="dark"] .verify-card > h2,
+[data-theme="dark"] .guide-card h3,
+[data-theme="dark"] .guide-step strong,
+[data-theme="dark"] .guide-item-text strong,
+[data-theme="dark"] .guide-rules strong,
+[data-theme="dark"] .department-card strong,
+[data-theme="dark"] .portal-subtitle,
+[data-theme="dark"] .stat-item > strong,
+[data-theme="dark"] .complaint-list-details strong,
+[data-theme="dark"] .hx-title,
+[data-theme="dark"] .portal-crew-name,
+[data-theme="dark"] .bell-item strong,
+[data-theme="dark"] .bell-dropdown-title,
+[data-theme="dark"] .admin-table td {
+  color: #e3efe8 !important;
+}
+
+/* Muted text */
+[data-theme="dark"] .profile-label,
+[data-theme="dark"] .portal-muted,
+[data-theme="dark"] .dashboard-loading-card p,
+[data-theme="dark"] .form-heading > p,
+[data-theme="dark"] .guide-step p,
+[data-theme="dark"] .guide-item-text p,
+[data-theme="dark"] .guide-rules li,
+[data-theme="dark"] .department-total,
+[data-theme="dark"] .stat-label,
+[data-theme="dark"] .complaint-list-details span,
+[data-theme="dark"] .history-description,
+[data-theme="dark"] .history-metadata,
+[data-theme="dark"] .verify-description,
+[data-theme="dark"] .forgot-heading p,
+[data-theme="dark"] .input-group label,
+[data-theme="dark"] .email-input-label,
+[data-theme="dark"] .complaint-input-label,
+[data-theme="dark"] .bell-item span,
+[data-theme="dark"] .dashboard-footer,
+[data-theme="dark"] .page-footer {
+  color: #9bb3a5 !important;
+}
+
+/* Inputs */
+[data-theme="dark"] .profile-input,
+[data-theme="dark"] .input-wrapper,
+[data-theme="dark"] .verify-input-group input,
+[data-theme="dark"] .complaint-card textarea {
+  color: #e3efe8;
+  background: #1b2c25;
+  border-color: #2a4538;
+}
+
+[data-theme="dark"] .input-wrapper input {
+  color: #e3efe8;
+}
+
+[data-theme="dark"] .input-wrapper input::placeholder,
+[data-theme="dark"] .complaint-card textarea::placeholder {
+  color: #6f8a7b;
+}
+
+/* Buttons and small controls */
+[data-theme="dark"] .profile-edit-button,
+[data-theme="dark"] .portal-tab,
+[data-theme="dark"] .bell-button {
+  color: #d8efdf;
+  background: #1b2c25;
+  border-color: #2a4538;
+}
+
+[data-theme="dark"] .portal-tab.active {
+  background: #24463a;
+  border-color: #3f7a5c;
+}
+
+[data-theme="dark"] .bell-item {
+  background: #16241e;
+  border-color: #243a31;
+}
+
+[data-theme="dark"] .bell-item.unread {
+  background: #1d3329;
+}
+
+[data-theme="dark"] .emergency-option {
+  background: #1b2c25;
+  border-color: #2a4538;
+}
+
+[data-theme="dark"] .admin-table th,
+[data-theme="dark"] .admin-table td,
+[data-theme="dark"] .complaint-list-item,
+[data-theme="dark"] .guide-status,
+[data-theme="dark"] .hx-details {
+  border-color: #243a31;
+}

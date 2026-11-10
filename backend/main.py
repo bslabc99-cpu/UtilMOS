@@ -60,6 +60,36 @@ def make_auth_client():
 
     return create_client(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
 
+import dns.resolver
+
+BLOCKED_EMAIL_DOMAINS = {
+    "mailinator.com", "10minutemail.com", "guerrillamail.com",
+    "tempmail.com", "temp-mail.org", "yopmail.com", "trashmail.com",
+}
+
+
+def email_domain_ok(email: str) -> bool:
+    """True if the email's domain exists and can receive mail."""
+    domain = email.rsplit("@", 1)[-1].lower()
+
+    if domain in BLOCKED_EMAIL_DOMAINS:
+        return False
+
+    try:
+        dns.resolver.resolve(domain, "MX", lifetime=5)
+        return True
+    except dns.resolver.NoAnswer:
+        try:
+            dns.resolver.resolve(domain, "A", lifetime=5)
+            return True
+        except Exception:
+            return False
+    except (dns.resolver.NXDOMAIN, dns.resolver.NoNameservers):
+        return False
+    except Exception:
+        # A slow lookup should not block a real user.
+        return True
+
 
 # --------------------------------------------------
 # 2. Create FastAPI application
@@ -550,7 +580,11 @@ def register_user(data: RegistrationRequest):
             status_code=400,
             detail="Please enter a valid email address."
         )
-
+    if not email_domain_ok(email):
+        raise HTTPException(
+            status_code=400,
+            detail="This email domain cannot receive email. Please check the address."
+        )
     full_name = data.full_name.strip()
 
     if not full_name:
@@ -2208,6 +2242,12 @@ def request_email_change(
 
     if new_email == (profile["email"] or "").lower():
         raise HTTPException(status_code=400, detail="This is already your email address.")
+
+    if not email_domain_ok(new_email):
+        raise HTTPException(
+            status_code=400,
+            detail="This email domain cannot receive email. Please check the address."
+        )
 
     # Check the current password with a separate client (the session is not touched).
     try:

@@ -18,10 +18,12 @@ import AdminComplaintDetail from "./AdminComplaintDetail";
 import AdminUsers from "./AdminUsers";
 import CrewHome from "./CrewHome";
 import CrewProfile from "./CrewProfile";
+import ThemeToggle from "./ThemeToggle";
 
 function App() {
   return (
     <BrowserRouter>
+     <ThemeToggle />
       <Routes>
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
