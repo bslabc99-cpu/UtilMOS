@@ -15,11 +15,23 @@ function CrewHome() {
   const [notes, setNotes] = useState({});
   const [workingId, setWorkingId] = useState("");
   const hasLoaded = useRef(false);
+    const [progress, setProgress] = useState({});
+  const [savingNoteId, setSavingNoteId] = useState("");
 
   const load = useCallback(async () => {
     try {
-      setData(await apiFetch("/crew/complaints"));
+            const result = await apiFetch("/crew/complaints");
+      setData(result);
       hasLoaded.current = true;
+
+      // Fill each note box once, so the 15-second refresh never erases typing.
+      setProgress((current) => {
+        const next = { ...current };
+        for (const job of result.mine || []) {
+          if (!(job.id in next)) next[job.id] = job.crew_progress_note || "";
+        }
+        return next;
+      });
       setError("");
     } catch (err) {
       // Ignore a failed background refresh once the page has loaded.
@@ -35,6 +47,23 @@ function CrewHome() {
   }, [portal.ready, load]);
 
   if (portal.gate) return portal.gate;
+
+    async function saveProgress(id) {
+    setMessage({ type: "", text: "" });
+    setSavingNoteId(id);
+    try {
+      await apiFetch(`/crew/complaints/${id}/progress-note`, {
+        method: "POST",
+        body: { note: (progress[id] || "").trim() || null },
+      });
+      setMessage({ type: "success", text: "Progress note saved." });
+      load();
+    } catch (err) {
+      setMessage({ type: "error", text: err.message });
+    } finally {
+      setSavingNoteId("");
+    }
+  }
 
   async function accept(id) {
     setMessage({ type: "", text: "" });
@@ -141,6 +170,41 @@ function CrewHome() {
                 </div>
 
                 <div className="profile-field portal-note-box">
+                                <div className="profile-field portal-note-box">
+                  <label className="profile-label" htmlFor={`progress-${job.id}`}>
+                    My progress note (private)
+                  </label>
+                  <textarea
+                    id={`progress-${job.id}`}
+                    className="profile-input"
+                    rows={3}
+                    maxLength={2000}
+                    value={progress[job.id] || ""}
+                    onChange={(event) =>
+                      setProgress((current) => ({
+                        ...current,
+                        [job.id]: event.target.value,
+                      }))
+                    }
+                    placeholder="Where did you stop? What is left to do?"
+                  />
+                  <div className="crew-note-bar">
+                    <span className="crew-note-hint">
+                      {(progress[job.id] || "").trim() !==
+                      (job.crew_progress_note || "").trim()
+                        ? "Not saved yet"
+                        : "Only you can see this. It is deleted when you resolve the job."}
+                    </span>
+                    <button
+                      type="button"
+                      className="profile-edit-button"
+                      onClick={() => saveProgress(job.id)}
+                      disabled={savingNoteId === job.id}
+                    >
+                      {savingNoteId === job.id ? "Saving..." : "Save note"}
+                    </button>
+                  </div>
+                </div>
                   <label className="profile-label" htmlFor={`note-${job.id}`}>
                     Work note (optional)
                   </label>

@@ -3677,3 +3677,15 @@ a {
 [data-theme="dark"] .hx-details {
   border-color: #243a31;
 }
+.crew-note-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.crew-note-hint {
+  color: #829087;
+  font-size: 11px;
+}

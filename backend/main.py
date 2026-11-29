@@ -2063,7 +2063,7 @@ def crew_complaints(authorization: str | None = Header(default=None)):
     mine = (
         admin_supabase
         .table("complaints")
-        .select(columns)
+        .select(columns + ", crew_progress_note")
         .eq("accepted_by", crew["id"])
         .eq("status", "in_progress")
         .execute()
@@ -2431,3 +2431,38 @@ def admin_reset_crew_password(
         raise HTTPException(status_code=500, detail="Could not reset the password.")
 
     return {"status": "success", "message": "Password updated."}
+
+# --------------------------------------------------
+# 14. Crew private progress note
+# --------------------------------------------------
+
+class ProgressNoteRequest(BaseModel):
+    note: str | None = Field(default=None, max_length=2000)
+
+
+@app.post("/crew/complaints/{complaint_id}/progress-note")
+def crew_save_progress_note(
+    complaint_id: str,
+    data: ProgressNoteRequest,
+    authorization: str | None = Header(default=None)
+):
+    crew = get_crew(authorization)
+
+    note = (data.note or "").strip() or None
+
+    result = run_with_retry(lambda: (
+        admin_supabase
+        .table("complaints")
+        .update({"crew_progress_note": note})
+        .eq("id", complaint_id)
+        .eq("accepted_by", crew["id"])
+        .eq("status", "in_progress")
+    ))
+
+    if not result.data:
+        raise HTTPException(
+            status_code=403,
+            detail="This complaint is not in progress under your account."
+        )
+
+    return {"status": "success", "message": "Progress note saved."}
