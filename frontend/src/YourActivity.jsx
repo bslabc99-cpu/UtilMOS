@@ -46,13 +46,19 @@ function YourActivity() {
 
         const userId = authData.session.user.id;
 
-        const { data: tokenData, error: tokenError } = await supabase
-          .from("user_tokens")
-          .select("balance")
-          .eq("user_id", userId)
-          .single();
+        let tokenBalance = 0;
 
-        if (tokenError) throw tokenError;
+        // Only faculty can use E-tokens, so students don't need this request.
+        if (savedSession.profile.role === "faculty") {
+          const { data: tokenData, error: tokenError } = await supabase
+            .from("user_tokens")
+            .select("balance")
+            .eq("user_id", userId)
+            .single();
+
+          if (tokenError) throw tokenError;
+          tokenBalance = tokenData.balance;
+        }
 
         const { data: complaintData, error: complaintError } =
           await supabase
@@ -86,7 +92,7 @@ function YourActivity() {
 
         if (!active) return;
 
-        setBalance(tokenData.balance);
+                setBalance(tokenBalance);
         setTotalComplaints(complaints.length);
         setNormalComplaintsToday(todayNormalCount);
       } catch (err) {
@@ -249,12 +255,14 @@ function YourActivity() {
             </div>
 
             <div className="stats-grid">
-              <div className="stat-item">
-                <div className="stat-icon token-icon">✦</div>
-                <span className="stat-label">E-token balance</span>
-                <strong>{balance}</strong>
-                <small>Available tokens</small>
-              </div>
+              {accountType === "Faculty" && (
+                <div className="stat-item">
+                  <div className="stat-icon token-icon">✦</div>
+                  <span className="stat-label">E-token balance</span>
+                  <strong>{balance}</strong>
+                  <small>Available tokens</small>
+                </div>
+              )}
 
               <div className="stat-item">
                 <div className="stat-icon complaints-icon">▤</div>
@@ -275,12 +283,14 @@ function YourActivity() {
                 <small>Available today</small>
               </div>
 
-              <div className="stat-item">
-                <div className="stat-icon emergency-icon">!</div>
-                <span className="stat-label">Emergency cost</span>
-                <strong>10</strong>
-                <small>E-tokens per submission</small>
-              </div>
+              {accountType === "Faculty" && (
+                <div className="stat-item">
+                  <div className="stat-icon emergency-icon">!</div>
+                  <span className="stat-label">Emergency cost</span>
+                  <strong>10</strong>
+                  <small>E-tokens per submission</small>
+                </div>
+              )}
             </div>
           </section>
         </div>
